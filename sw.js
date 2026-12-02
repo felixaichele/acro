@@ -1,6 +1,6 @@
 // Service Worker: macht die App installierbar und offline lesbar.
-const CACHE = "acro-v1";
-const FILES = ["./", "index.html", "app.html", "app.js", "db.js", "config.js", "styles.css", "logo.png", "jost.woff2", "icon-192.png"];
+const CACHE = "acro-v2";
+const FILES = ["./", "index.html", "app.html", "app.js", "core.js", "db.js", "config.js", "styles.css", "logo.png", "jost.woff2", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

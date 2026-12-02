@@ -14,104 +14,122 @@ body{background:#F4F1EA}
 .side nav{display:flex;flex-direction:column;gap:4px}
 .side button{border:none;background:none;color:#D9E8EC;text-align:left;padding:10px 12px;border-radius:10px;font-size:15px}
 .side button[aria-current="page"]{background:var(--cream);color:var(--ink);font-weight:600}
-.main{flex:999 1 640px;min-width:0;padding:32px;display:flex;flex-direction:column;gap:24px}
-.panel{background:#fff;border-radius:20px;padding:20px}
-.kpis{display:flex;flex-wrap:wrap;gap:16px}.kpis div{flex:1 1 170px;background:#fff;border-radius:16px;padding:18px}
-.kpis b{display:block;font-size:30px;font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:15px;min-width:620px}
-th{text-align:left;color:var(--soft);font-size:13px;padding:10px 8px;font-weight:600}
-td{padding:12px 8px;border-top:1px solid #EFEAE0;vertical-align:middle}
-tr.sel td{background:#EEF5F7}
+.main{flex:999 1 600px;min-width:0;padding:28px;display:flex;flex-direction:column;gap:20px}
+.panel{background:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
 .p{border:1px solid #CFC8BA;background:#fff;color:var(--ink);font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px}
 .p[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.rowi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #EFEAE0}
+.rowi:first-child{border-top:none}
 .tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
-input,select,textarea{font:inherit;font-size:15px;padding:11px 12px;border:1px solid #CFC8BA;border-radius:12px;background:#fff;color:var(--ink)}
+input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px solid #CFC8BA;border-radius:12px;background:#fff;color:var(--ink)}
 .msg{border-radius:12px;padding:10px 14px}.msg.err{background:var(--bad-bg);color:var(--bad)}.msg.ok{background:var(--ok-bg);color:var(--ok)}
 </style>
 </head>
 <body>
 <div id="root"><p style="padding:40px">Lädt …</p></div>
 <script src="config.js"></script>
+<script src="core.js"></script>
 <script src="db.js"></script>
 <script>
 (function(){
-  var DB=window.DB, C=window.ACRO, root=document.getElementById("root");
-  var S={tab:"mitglieder", q:"", filter:"alle", sel:null, msg:null, members:[], dates:[]};
-  var ROLE={member:"Mitglied",trainer:"Trainer:in",admin:"Admin"};
+  var API=window.API, C=window.ACRO, root=document.getElementById("root");
+  var S={tab:"training", pin:sessionStorage.getItem("acro-pin")||"", data:null, sel:null, q:"", msg:null};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  function d(iso){return iso?new Date(String(iso).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric",year:"2-digit"}):"—";}
-  async function act(fn,ok){try{await fn();S.msg={kind:"ok",text:ok};}catch(e){S.msg={kind:"err",text:e.message};}await load();}
-  async function load(){ S.members=await DB.members(); S.dates=await DB.allCourseDates(); render(); }
+  function ymd(d){var z=function(n){return (n<10?"0":"")+n;};return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());}
+  function fmt(iso,o){return iso?new Date(String(iso).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",o||{weekday:"short",day:"numeric",month:"numeric"}):"—";}
 
-  function mitglieder(){
+  // letzte und nächste Trainings
+  function sessions(){
+    var out=[], now=new Date();
+    for(var off=-7; off<=14; off++){
+      var d=new Date(now); d.setDate(d.getDate()+off);
+      C.schedule.forEach(function(s){ if(d.getDay()===s.day) out.push({key:ymd(d)+"|training", d:new Date(d), s:s}); });
+    }
+    var today=ymd(now), past=out.filter(function(x){return ymd(x.d)<today;}).slice(-2), next=out.filter(function(x){return ymd(x.d)>=today;}).slice(0,3);
+    return past.concat(next);
+  }
+
+  async function load(){
+    try{ S.data=await API.call("adminOverview",{pin:S.pin, keys:sessions().map(function(x){return x.key;})}); sessionStorage.setItem("acro-pin",S.pin); render(); }
+    catch(e){ S.data=null; if(/PIN/.test(e.message)){ sessionStorage.removeItem("acro-pin"); pinView(e.message);} else { S.msg={kind:"err",text:e.message}; render(); } }
+  }
+  async function act(action,data,ok){
+    try{ await API.call(action,Object.assign({pin:S.pin},data)); S.msg={kind:"ok",text:ok}; }
+    catch(e){ S.msg={kind:"err",text:e.message}; }
+    await load();
+  }
+
+  function pinView(err){
+    root.innerHTML='<main style="max-width:420px;margin:0 auto;padding:64px 24px;display:flex;flex-direction:column;gap:18px;text-align:center"><img src="logo.png" alt="" width="120" style="margin:0 auto"><h1 style="font-size:28px;font-weight:600">Trainer-Bereich</h1>'+
+      (API.demo?'<p class="msg" style="background:var(--orange-light);color:var(--orange-dark)">Demo-PIN: <b>1234</b></p>':'')+
+      (err?'<p class="msg err">'+esc(err)+'</p>':'')+
+      '<form id="pf" style="display:flex;flex-direction:column;gap:12px"><label style="text-align:left;font-weight:500">PIN<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required style="width:100%;margin-top:6px;font-size:18px"></label><button class="btn btn-primary">Öffnen</button></form><a href="app.html">← Zur App</a></main>';
+    var f=document.getElementById("pf"); f.onsubmit=function(e){e.preventDefault(); S.pin=f.pin.value; root.innerHTML='<p style="padding:40px">Prüfe …</p>'; load();};
+  }
+
+  function personRow(p, extra){
+    return '<div class="rowi"><div style="min-width:0"><b>'+esc(p.name)+'</b><br><span style="font-size:14px;color:'+(p.left<=1?'var(--bad)':'var(--muted)')+'">'+(p.total?p.left+' von 10er-Karte übrig':'keine Karte')+(p.last?' · zuletzt '+fmt(p.last):'')+'</span></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+extra+'</div></div>';
+  }
+
+  function training(){
+    var list=sessions(); if(!S.sel) S.sel=(list.filter(function(x){return ymd(x.d)>=ymd(new Date());})[0]||list[0]).key;
+    var cur=list.filter(function(x){return x.key===S.sel;})[0]; var day=S.sel.slice(0,10);
+    var byId={}; S.data.persons.forEach(function(p){byId[p.id]=p;});
+    var att=S.data.sessions[S.sel]||[]; var stamped=S.data.stamped[day]||[];
+    var attIds={}; att.forEach(function(a){attIds[a.personId]=1;});
+    function stampBtn(pid){ return stamped.indexOf(pid)>=0 ? '<span class="tag" style="background:var(--ok-bg);color:var(--ok)">✓ abgestempelt</span><button class="btn btn-sm" data-undo="'+esc(pid)+'" style="color:var(--muted)">rückgängig</button>' : '<button class="btn btn-primary btn-sm" data-stamp="'+esc(pid)+'">Abstempeln</button>'; }
     var q=S.q.toLowerCase();
-    var list=S.members.filter(function(m){
-      var f=S.filter==="alle"||(S.filter==="gesperrt"?m.blocked:m.role===S.filter);
-      return f&&(!q||(m.name+" "+m.email).toLowerCase().indexOf(q)>=0);
-    });
-    if(!S.sel&&S.members[0])S.sel=S.members[0].id;
-    var m=S.members.find(function(x){return x.id===S.sel;})||S.members[0];
-    var members=S.members.filter(function(x){return x.role==="member";});
-    return '<div class="kpis"><div>Konten<b>'+S.members.length+'</b></div><div>Trainer:innen &amp; Admins<b>'+(S.members.length-members.length)+'</b></div>'+
-      '<div>Offene Trainings auf Karten<b>'+members.reduce(function(a,x){return a+(x.left||0);},0)+'</b></div><div>Karte fast leer (≤ 1)<b style="color:var(--bad)">'+members.filter(function(x){return x.left<=1;}).length+'</b></div></div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">'+
-      '<section class="panel" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between">'+
-      '<label style="flex:1 1 220px"><span class="sr">Suche</span><input id="q" type="search" placeholder="Name oder E-Mail suchen" value="'+esc(S.q)+'" style="width:100%"></label>'+
-      '<div class="pills" role="group" aria-label="Filter">'+[["alle","Alle"],["member","Mitglieder"],["trainer","Trainer:innen"],["gesperrt","Gesperrt"]].map(function(f){return '<button class="p" data-filter="'+f[0]+'" aria-pressed="'+(S.filter===f[0])+'">'+f[1]+'</button>';}).join("")+'</div></div>'+
-      '<div style="overflow-x:auto"><table><thead><tr><th>NAME</th><th>ROLLE</th><th>10ER-KARTE</th><th>LETZTES TRAINING</th><th>STATUS</th></tr></thead><tbody>'+
-      list.map(function(x){return '<tr class="'+(m&&x.id===m.id?"sel":"")+'"><td><button data-sel="'+esc(x.id)+'" style="border:none;background:none;padding:0;text-align:left"><b>'+esc(x.name)+'</b><br><span style="font-size:13px;color:var(--soft)">'+esc(x.email)+'</span></button></td><td>'+ROLE[x.role]+'</td><td style="'+(x.role==="member"&&x.left<=1?"color:var(--bad)":"")+'">'+(x.left>0?x.left+" frei":"keine")+'</td><td>'+d(x.last)+'</td><td><span class="tag" style="'+(x.blocked?"background:var(--bad-bg);color:var(--bad)":"background:var(--ok-bg);color:var(--ok)")+'">'+(x.blocked?"Gesperrt":"Aktiv")+'</span></td></tr>';}).join("")+
-      '</tbody></table></div></section>'+
-      (m?'<aside class="panel" style="flex:1 1 300px;display:flex;flex-direction:column;gap:18px"><div><h2 style="font-size:22px;font-weight:600">'+esc(m.name)+'</h2><p style="color:var(--soft);font-size:14px">'+esc(m.email)+'</p></div>'+
-      '<div><p style="font-size:13px;font-weight:600;color:var(--soft);margin-bottom:8px">ROLLE</p><div class="pills">'+Object.keys(ROLE).map(function(r){return '<button class="p" data-role="'+r+'" aria-pressed="'+(m.role===r)+'">'+ROLE[r]+'</button>';}).join("")+'</div></div>'+
-      '<div style="display:flex;flex-direction:column;gap:8px"><p style="font-size:13px;font-weight:600;color:var(--soft)">10ER-KARTE</p><p style="font-size:20px;font-weight:600">'+(m.left||0)+' Trainings frei</p>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" id="topup">+ 10er-Karte (bezahlt)</button><button class="btn btn-outline btn-sm" id="ci">Check-in eintragen</button></div></div>'+
-      '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><button class="btn btn-sm" id="block" style="border-color:var(--bad);color:var(--bad)">'+(m.blocked?"Entsperren":"Konto sperren")+'</button></div></aside>':"")+
-      '</div>';
+    var others=q?S.data.persons.filter(function(p){return !attIds[p.id] && p.name.toLowerCase().indexOf(q)>=0;}).slice(0,8):[];
+    return '<div class="pills" role="group" aria-label="Training wählen">'+list.map(function(x){return '<button class="p" data-sel="'+x.key+'" aria-pressed="'+(x.key===S.sel)+'">'+fmt(ymd(x.d))+' '+esc(x.s.time)+'</button>';}).join("")+'</div>'+
+      '<section class="panel"><h2 style="font-size:20px;font-weight:600">'+fmt(day,{weekday:"long",day:"numeric",month:"long"})+' · '+esc(cur.s.place)+'</h2>'+
+      '<p style="color:var(--muted)">'+att.length+' angemeldet · '+stamped.length+' abgestempelt</p><div>'+
+      (att.length?att.map(function(a){var p=byId[a.personId]||{name:a.name,left:0,total:0}; return personRow(p,stampBtn(a.personId));}).join(""):'<p style="color:var(--muted)">Niemand hat sich über die App angemeldet.</p>')+
+      '</div></section><section class="panel"><h2 style="font-size:18px;font-weight:600">Weitere Person abstempeln</h2><label><span class="sr">Name suchen</span><input id="q" placeholder="Name suchen …" value="'+esc(S.q)+'" style="width:100%"></label><div>'+
+      others.map(function(p){return personRow(p,stampBtn(p.id));}).join("")+(q&&!others.length?'<p style="color:var(--muted)">Nicht gefunden – unter „Personen“ neu anlegen.</p>':'')+'</div></section>';
+  }
+  function personen(){
+    var q=S.q.toLowerCase(), list=S.data.persons.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>=0;});
+    return '<section class="panel"><div style="display:flex;gap:10px;flex-wrap:wrap"><label style="flex:1 1 220px"><span class="sr">Suche</span><input id="q" placeholder="Name suchen …" value="'+esc(S.q)+'" style="width:100%"></label></div>'+
+      '<p style="color:var(--muted);font-size:14px">'+S.data.persons.length+' Personen · '+S.data.persons.filter(function(p){return p.total&&p.left<=1;}).length+' Karten fast leer</p><div>'+
+      list.map(function(p){return personRow(p,'<button class="btn btn-outline btn-sm" data-card="'+esc(p.id)+'">+ 10er-Karte</button>');}).join("")+'</div></section>'+
+      '<section class="panel"><h2 style="font-size:18px;font-weight:600">Person ohne Handy anlegen</h2><form id="np" style="display:flex;gap:10px;flex-wrap:wrap"><input name="name" required placeholder="Vor- und Nachname" style="flex:1 1 220px"><button class="btn btn-primary btn-sm">Anlegen</button></form>'+
+      '<p style="font-size:13px;color:var(--soft)">Hat jemand ein neues Handy und sich neu eingetragen, steht die Person doppelt in der Liste. Die alte Karte lässt sich im Google Sheet (Blatt „Karten“) auf die neue ID umschreiben.</p></section>';
   }
   function kurse(){
-    return '<section class="panel" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px;font-weight:600">Kurs mit Sophie – Termine</h2>'+
-      (DB.demo?'<p style="color:var(--muted);font-size:14px">Im Demo-Modus kommen die Termine aus config.js. Mit Supabase werden sie hier gepflegt.</p>':'')+
-      '<form id="addDate" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end"><label>Datum<br><input type="date" name="day" required></label><label>Plätze<br><input type="number" name="cap" value="'+(C.sophie.capacity||12)+'" min="1" style="width:100px"></label><button class="btn btn-primary btn-sm">Termin hinzufügen</button></form>'+
-      '<table style="min-width:0"><thead><tr><th>DATUM</th><th>ANMELDUNGEN</th><th></th></tr></thead><tbody>'+
-      S.dates.map(function(x){return '<tr><td>'+d(x.starts_on)+'</td><td>'+x.taken+' / '+x.capacity+'</td><td style="text-align:right"><button class="btn btn-sm" data-deldate="'+esc(x.id)+'" style="color:var(--bad)">Entfernen</button></td></tr>';}).join("")+
-      '</tbody></table></section>';
+    return '<section class="panel"><h2 style="font-size:20px;font-weight:600">Kurs mit Sophie – Termine</h2><form id="cd" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end"><label>Datum<br><input type="date" name="datum" required></label><label>Plätze<br><input type="number" name="plaetze" value="'+(C.sophie.capacity||12)+'" min="1" style="width:100px"></label><button class="btn btn-primary btn-sm">Hinzufügen</button></form><div>'+
+      (S.data.course.length?S.data.course.map(function(k){return '<div class="rowi"><span><b>'+fmt(k.datum,{weekday:"short",day:"numeric",month:"long"})+'</b> · '+k.count+' / '+k.plaetze+' angemeldet</span><button class="btn btn-sm" data-delcourse="'+k.datum+'" style="color:var(--bad)">Entfernen</button></div>';}).join(""):'<p style="color:var(--muted)">Keine kommenden Termine.</p>')+'</div></section>';
   }
   function hinweise(){
-    return '<section class="panel" style="display:flex;flex-direction:column;gap:14px;max-width:640px"><h2 style="font-size:22px;font-weight:600">Hinweis an alle senden</h2>'+
-      '<form id="notice" style="display:flex;flex-direction:column;gap:12px"><label>Art<br><select name="kind"><option value="ausfall">Training fällt aus</option><option value="ferien">Ferien &amp; Feiertage</option><option value="info">Allgemeine Info</option><option value="kurs">Neuer Kurs / Workshop</option></select></label>'+
-      '<label>Titel<br><input name="title" required style="width:100%" placeholder="z. B. Training fällt aus"></label><label>Text<br><textarea name="body" rows="4" required style="width:100%" placeholder="z. B. Am Dienstag ist die Halle geschlossen."></textarea></label>'+
-      '<button class="btn btn-primary" style="align-self:flex-start">Hinweis veröffentlichen</button></form>'+
-      '<p style="font-size:14px;color:var(--muted)">Der Hinweis erscheint sofort in der App unter „Hinweise“ und auf der Startseite der App.</p></section>';
+    return '<section class="panel" style="max-width:680px"><h2 style="font-size:20px;font-weight:600">Hinweis veröffentlichen</h2><form id="nt" style="display:flex;flex-direction:column;gap:10px"><select name="art"><option value="ausfall">Training fällt aus</option><option value="ferien">Ferien &amp; Feiertage</option><option value="info">Allgemeine Info</option><option value="kurs">Neuer Kurs / Workshop</option></select><input name="titel" required maxlength="80" placeholder="Titel, z. B. Training fällt aus"><textarea name="text" required rows="3" maxlength="600" placeholder="z. B. Am Dienstag ist die Halle geschlossen."></textarea><button class="btn btn-primary" style="align-self:flex-start">Veröffentlichen</button></form></section>'+
+      '<section class="panel" style="max-width:680px"><h2 style="font-size:18px;font-weight:600">Aktuelle Hinweise</h2><div>'+(S.data.notices.length?S.data.notices.map(function(n){return '<div class="rowi"><span><b>'+esc(n.titel)+'</b><br><span style="color:var(--muted)">'+esc(n.text)+'</span></span><button class="btn btn-sm" data-delnote="'+esc(n.datum)+'" style="color:var(--bad)">Löschen</button></div>';}).join(""):'<p style="color:var(--muted)">Keine.</p>')+'</div></section>';
   }
+
   function render(){
-    var V={mitglieder:["Mitglieder",mitglieder],kurse:["Kurstermine",kurse],hinweise:["Hinweise senden",hinweise]};
+    if(!S.data){ root.innerHTML='<p class="msg err" style="margin:40px">'+esc(S.msg?S.msg.text:"Fehler")+'</p>'; return; }
+    var V={training:["Training & Abstempeln",training],personen:["Personen & 10er-Karten",personen],kurse:["Kurstermine",kurse],hinweise:["Hinweise",hinweise]};
     root.innerHTML='<div class="layout"><aside class="side"><div style="display:flex;gap:10px;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center"><img src="logo.png" alt="" width="40"></span><div><b>Partnerakrobatik</b><br><span style="font-size:13px;color:#B9D3DB">Trainer-Bereich</span></div></div>'+
       '<nav aria-label="Verwaltung">'+Object.keys(V).map(function(k){return '<button data-tab="'+k+'"'+(S.tab===k?' aria-current="page"':'')+'>'+V[k][0]+'</button>';}).join("")+'</nav>'+
-      '<a href="app.html" style="color:#D9E8EC;margin-top:auto">← Zur App</a>'+(DB.demo?'<p style="font-size:12px;color:var(--peach)">Demo-Modus</p>':'')+'</aside>'+
-      '<main class="main"><h1 style="font-size:32px;font-weight:600">'+V[S.tab][0]+'</h1>'+(S.msg?'<p class="msg '+S.msg.kind+'" role="status">'+esc(S.msg.text)+'</p>':'')+V[S.tab][1]()+'</main></div>';
+      (C.sheetUrl?'<a href="'+esc(C.sheetUrl)+'" target="_blank" rel="noopener" style="color:#fff">Google Sheet öffnen ↗</a>':'')+
+      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><a href="app.html" style="color:#D9E8EC">← Zur App</a><button id="lock" style="color:#D9E8EC">Sperren</button>'+(API.demo?'<p style="font-size:12px;color:var(--peach)">Demo-Modus</p>':'')+'</div></aside>'+
+      '<main class="main"><h1 style="font-size:30px;font-weight:600">'+V[S.tab][0]+'</h1>'+(S.msg?'<p class="msg '+S.msg.kind+'" role="status">'+esc(S.msg.text)+'</p>':'')+V[S.tab][1]()+'</main></div>';
     S.msg=null; bind();
   }
   function bind(){
-    root.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;render();};});
-    var q=document.getElementById("q"); if(q) q.oninput=function(){S.q=q.value;render();var n=document.getElementById("q");n.focus();n.setSelectionRange(n.value.length,n.value.length);};
-    root.querySelectorAll("[data-filter]").forEach(function(b){b.onclick=function(){S.filter=b.dataset.filter;render();};});
+    root.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";render();};});
     root.querySelectorAll("[data-sel]").forEach(function(b){b.onclick=function(){S.sel=b.dataset.sel;render();};});
-    root.querySelectorAll("[data-role]").forEach(function(b){b.onclick=function(){act(function(){return DB.setRole(S.sel,b.dataset.role);},"Rolle geändert.");};});
-    var t=document.getElementById("topup"); if(t) t.onclick=function(){act(function(){return DB.addCard(S.sel);},"10er-Karte gutgeschrieben.");};
-    var c=document.getElementById("ci"); if(c) c.onclick=function(){act(function(){return DB.adminCheckIn(S.sel);},"Check-in eingetragen.");};
-    var bl=document.getElementById("block"); if(bl) bl.onclick=function(){var m=S.members.find(function(x){return x.id===S.sel;});act(function(){return DB.setBlocked(S.sel,!m.blocked);},m.blocked?"Entsperrt.":"Konto gesperrt.");};
-    var f=document.getElementById("addDate"); if(f) f.onsubmit=function(e){e.preventDefault();act(function(){return DB.addCourseDate(f.day.value,+f.cap.value);},"Termin hinzugefügt.");};
-    root.querySelectorAll("[data-deldate]").forEach(function(b){b.onclick=function(){act(function(){return DB.deleteCourseDate(b.dataset.deldate);},"Termin entfernt.");};});
-    var n=document.getElementById("notice"); if(n) n.onsubmit=function(e){e.preventDefault();act(function(){return DB.sendNotice(n.title.value,n.body.value,n.kind.value);},"Hinweis veröffentlicht.");};
+    var q=document.getElementById("q"); if(q) q.oninput=function(){S.q=q.value;render();var n=document.getElementById("q");n.focus();n.setSelectionRange(n.value.length,n.value.length);};
+    root.querySelectorAll("[data-stamp]").forEach(function(b){b.onclick=function(){b.disabled=true;act("checkin",{personId:b.dataset.stamp,datum:S.sel.slice(0,10)},"Abgestempelt.");};});
+    root.querySelectorAll("[data-undo]").forEach(function(b){b.onclick=function(){act("undoCheckin",{personId:b.dataset.undo,datum:S.sel.slice(0,10)},"Rückgängig gemacht.");};});
+    root.querySelectorAll("[data-card]").forEach(function(b){b.onclick=function(){b.disabled=true;act("addCard",{personId:b.dataset.card,felder:10},"10er-Karte gutgeschrieben.");};});
+    root.querySelectorAll("[data-delcourse]").forEach(function(b){b.onclick=function(){act("deleteCourseDate",{datum:b.dataset.delcourse},"Termin entfernt.");};});
+    root.querySelectorAll("[data-delnote]").forEach(function(b){b.onclick=function(){act("deleteNotice",{datum:b.dataset.delnote},"Hinweis gelöscht.");};});
+    var np=document.getElementById("np"); if(np) np.onsubmit=function(e){e.preventDefault();act("addPerson",{name:np.name.value},"Person angelegt.");};
+    var cd=document.getElementById("cd"); if(cd) cd.onsubmit=function(e){e.preventDefault();act("addCourseDate",{datum:cd.datum.value,plaetze:cd.plaetze.value},"Termin gespeichert.");};
+    var nt=document.getElementById("nt"); if(nt) nt.onsubmit=function(e){e.preventDefault();act("addNotice",{art:nt.art.value,titel:nt.titel.value,text:nt.text.value},"Hinweis veröffentlicht.");};
+    var lk=document.getElementById("lock"); if(lk) lk.onclick=function(){sessionStorage.removeItem("acro-pin");S.pin="";S.data=null;pinView();};
   }
-  (async function(){
-    try{
-      var s=await DB.session(); if(!s){location.href="app.html";return;}
-      var me=await DB.profile(); if(!me||(me.role!=="trainer"&&me.role!=="admin")){root.innerHTML='<p style="padding:40px">Kein Zugriff. <a href="app.html">Zur App</a></p>';return;}
-      await load();
-    }catch(e){root.innerHTML='<p class="msg err" style="margin:40px">Fehler: '+esc(e.message)+'</p>';}
-  })();
+  if(S.pin){ load(); } else pinView();
 })();
 </script>
 </body>

@@ -5,11 +5,11 @@
 // ============================================================
 
 window.ACRO = {
-  // --- Supabase (Login & Datenbank) --------------------------
-  // Leer lassen = Demo-Modus mit Beispieldaten (im Browser gespeichert).
-  // Anleitung: siehe README.md, Abschnitt "Supabase einrichten".
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  // --- Google Sheet (Datenbank) -------------------------------
+  // Web-App-URL des Google Apps Script. Leer = Demo-Modus (nur im eigenen Browser).
+  scriptUrl: "",
+  // Link zur Tabelle – erscheint im Trainer-Bereich
+  sheetUrl: "",
 
   // --- Kontakt -----------------------------------------------
   email: "[EMAIL]",
@@ -40,13 +40,15 @@ window.ACRO = {
     }
   ],
 
-  // --- Kurs mit Sophie: Termine (JJJJ-MM-TT) -----------------
+  // --- Kurs mit Sophie ------------------------------------------
+  // Die Termine pflegt ihr im Trainer-Bereich bzw. im Blatt „Kurstermine“.
+  // Die Daten hier gelten nur für den Demo-Modus und die Webseite.
   sophie: {
     topic: "[THEMA / LEVEL des Kurses]",
     capacity: 12,
     dates: ["2026-12-08", "2026-12-22", "2027-01-05"]
   },
 
-  // --- Aktueller Hinweis (leer lassen = kein Hinweis) ---------
+  // --- Hinweis für den Demo-Modus (echte Hinweise kommen aus dem Trainer-Bereich)
   notice: "Weihnachtsferien: [Regelung eintragen]"
 };
