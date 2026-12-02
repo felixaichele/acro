@@ -24,10 +24,11 @@
       '<h1 class="t">' + (mode === "signup" ? "Konto erstellen" : "Willkommen zurück") + "</h1>" +
       '<p style="color:var(--muted)">Kurse buchen, 10er-Karte nutzen, Ausfälle sofort erfahren.</p></div>' +
       msgHtml() +
+      (DB.demo ? '<p class="msg" style="background:var(--orange-light);color:var(--orange-dark)"><b>Demo:</b> beliebige E-Mail eingeben (z. B. test@test.de), Passwort leer lassen, auf „Anmelden“ tippen.</p>' : "") +
       '<form id="f" style="display:flex;flex-direction:column;gap:14px">' +
       (mode === "signup" ? '<label class="f">Name<input name="name" autocomplete="name" required></label>' : "") +
       '<label class="f">E-Mail<input name="email" type="email" autocomplete="email" required placeholder="du@beispiel.de"></label>' +
-      '<label class="f">Passwort<input name="pw" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '" minlength="8" ' + (DB.demo ? "" : "required") + "></label>" +
+      '<label class="f">Passwort<input name="pw" type="password" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '"' + (DB.demo ? "" : ' minlength="8" required') + "></label>" +
       '<button class="btn btn-primary" type="submit">' + (mode === "signup" ? "Registrieren" : "Anmelden") + "</button>" +
       (mode === "signup" ? "" : '<button class="btn btn-outline" type="button" id="magic">Login-Link per E-Mail</button>') +
       "</form>" +
