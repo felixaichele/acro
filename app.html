@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>App – Partnerakrobatik Sonthofen</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2E6577">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Acro Sonthofen">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<style>
+body{background:var(--cream)}
+.shell{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.screen{flex:1;padding:calc(env(safe-area-inset-top) + 32px) 20px 110px;display:flex;flex-direction:column;gap:20px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center}
+.tabs div{max-width:520px;width:100%;display:flex;justify-content:space-around;padding:8px 8px calc(env(safe-area-inset-bottom) + 14px)}
+.tab{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:500;color:var(--soft);min-width:64px;padding-top:6px}
+.tab[aria-current="page"]{color:var(--teal);font-weight:600}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.today{background:var(--teal);color:#fff;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.k{font-size:13px;letter-spacing:.15em;font-weight:600}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:14px;align-items:center}
+.when{width:56px;text-align:center;flex:none}
+.when small{display:block;font-size:13px;color:var(--soft)}
+.when b{font-size:20px;font-weight:600}
+.bar{height:8px;border-radius:999px;background:#EFEAE0;overflow:hidden}.bar i{display:block;height:8px;background:var(--teal)}
+.stamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.stamp{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px}
+.stamp.on{background:var(--orange)}.stamp.off{border:2px dashed var(--sky);color:#D9E8EC}
+.switch{width:52px;height:32px;border:none;border-radius:999px;padding:3px;display:flex;background:#B9B2A5;flex:none}
+.switch span{width:26px;height:26px;border-radius:50%;background:#fff}
+.switch[aria-checked="true"]{background:var(--teal);justify-content:flex-end}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:500}
+label.f input{font:inherit;font-weight:400;font-size:17px;padding:14px 16px;border:1px solid #CFC8BA;border-radius:14px;background:#fff;color:var(--ink)}
+.msg{border-radius:14px;padding:12px 14px;font-size:15px}
+.msg.err{background:var(--bad-bg);color:var(--bad)}.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.demo{background:var(--orange-light);color:var(--orange-dark);font-size:13px;font-weight:600;text-align:center;padding:6px}
+h1.t{font-size:30px;font-weight:600;line-height:1.1}
+h2.s{font-size:20px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="demo-bar" class="demo" hidden>Demo-Modus · Daten werden nur in diesem Browser gespeichert</div>
+<div class="shell" id="app"><p style="padding:40px;text-align:center">Lädt …</p></div>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

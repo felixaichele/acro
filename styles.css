@@ -1,0 +1,47 @@
+@font-face{font-family:"Jost";src:url("jost.woff2") format("woff2");font-weight:300 800;font-display:swap}
+:root{
+  --cream:#FAF8F3;--sand:#F1ECE2;--line:#E6E1D6;--white:#FFFFFF;
+  --ink:#1F2A30;--muted:#44525A;--soft:#6B767C;
+  --teal:#2E6577;--teal-dark:#1D4554;--teal-logo:#4F8FA3;--teal-light:#DCE9ED;--sky:#8EC3D3;
+  --orange:#E08A4A;--orange-light:#F8DCC6;--orange-dark:#6B3511;--peach:#F2B98C;
+  --ok-bg:#D7F0DC;--ok:#1E5A2C;--bad-bg:#FBE3DA;--bad:#8A2E12;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Jost,system-ui,sans-serif;background:var(--cream);color:var(--ink);font-size:17px;line-height:1.5}
+h1,h2,h3,p{margin:0}
+a{color:var(--teal)}a:hover{color:var(--teal-dark)}
+img{max-width:100%}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.eyebrow{font-size:15px;letter-spacing:.2em;font-weight:600;color:var(--teal);text-transform:uppercase}
+.eyebrow.warm{color:var(--peach)}
+.h2{font-size:clamp(32px,4vw,44px);line-height:1.1;font-weight:600}
+.lead{font-size:18px;line-height:1.6;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:600;font-size:17px;padding:14px 26px;border-radius:999px;border:2px solid transparent;min-height:48px}
+.btn-primary{background:var(--teal);color:#fff}.btn-primary:hover{background:var(--teal-dark);color:#fff}
+.btn-outline{border-color:var(--teal);color:var(--teal);background:transparent}
+.btn-orange{background:var(--orange);color:var(--ink)}.btn-orange:hover{background:#d27a39;color:var(--ink)}
+.btn-dark{background:var(--ink);color:#fff}.btn-dark:hover{color:#fff;background:#000}
+.btn-light{background:var(--cream);color:var(--ink)}
+.btn-sm{font-size:15px;padding:10px 18px;min-height:44px}
+.chip{display:inline-block;font-size:15px;font-weight:500;padding:6px 14px;border-radius:999px;background:var(--teal-light);color:var(--teal-dark)}
+.chip.warm{background:var(--orange-light);color:var(--orange-dark)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:24px;padding:32px}
+.row{display:flex;flex-wrap:wrap;gap:24px}
+.row>*{flex:1 1 300px;min-width:0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+/* Animationen */
+@keyframes popin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:none}}
+@keyframes logoin{0%{opacity:0;transform:scale(.6) rotate(-14deg)}60%{opacity:1;transform:scale(1.04) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes ripple{0%{opacity:.7;scale:1}100%{opacity:0;scale:1.45}}
+.in{animation:popin .9s ease-out both}
+.logo-anim{animation:logoin 1.4s cubic-bezier(.2,.8,.2,1) .2s both,hover 5s ease-in-out 1.8s infinite}
+.ripple{position:absolute;left:50%;top:50%;width:76%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--teal-logo);opacity:0;animation:ripple 4.6s ease-out 1.4s infinite}
+.ripple.two{border-color:var(--orange);animation-delay:3.7s}
+@supports (animation-timeline: view()){.reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 28%}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;scroll-behavior:auto!important}}
