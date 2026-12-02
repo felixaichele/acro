@@ -2,7 +2,7 @@
 
 Webseite, Web-App und Trainer-Bereich für Partnerakrobatik (Acroyoga) in Sonthofen und Blaichach.
 
-**Live:** https://felixaichele.github.io/
+**Live:** https://felixaichele.github.io/acro/
 
 | Seite | Datei | Für wen |
 |---|---|---|
@@ -30,7 +30,7 @@ Solange in `config.js` keine Supabase-Schlüssel stehen, laufen App und Trainer-
 
 1. Kostenloses Konto auf https://supabase.com anlegen → **New project**, Region **Central EU (Frankfurt)**.
 2. Im Projekt: **SQL Editor** → Inhalt von `supabase.sql` einfügen → **Run**.
-3. **Authentication → URL Configuration**: Site URL `https://felixaichele.github.io/app.html` eintragen und unter Redirect URLs `https://felixaichele.github.io/**` hinzufügen.
+3. **Authentication → URL Configuration**: Site URL `https://felixaichele.github.io/acro/app.html` eintragen und unter Redirect URLs `https://felixaichele.github.io/acro/**` hinzufügen.
 4. **Project Settings → API**: `Project URL` und den `anon public` Key kopieren und in `config.js` bei `supabaseUrl` und `supabaseAnonKey` eintragen. (Der anon-Key darf öffentlich sein – die Zugriffsrechte regelt die Datenbank.)
 5. In der App selbst registrieren, dann im SQL Editor ausführen:
    ```sql
